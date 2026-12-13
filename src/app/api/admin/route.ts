@@ -15,8 +15,10 @@ function badRequest(msg: string) {
 }
 
 function authorize(req: NextRequest): boolean {
+  const expected = process.env.ADMIN_TOOLS_SECRET;
+  if (!expected) return false;
   const secret = req.headers.get('x-admin-secret') || req.nextUrl.searchParams.get('secret');
-  return secret === process.env.ADMIN_TOOLS_SECRET;
+  return secret === expected;
 }
 
 export async function POST(req: NextRequest) {

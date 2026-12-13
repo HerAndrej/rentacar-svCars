@@ -29,13 +29,15 @@ export async function createReservation(data: ReservationData) {
   const supabase = await createServerSupabaseClient();
 
   let totalPrice = data.totalPrice || null;
-  if (!totalPrice && data.vehicleId) {
+  let vehicleName: string | undefined;
+  if (data.vehicleId) {
     const { data: vehicle } = await supabase
       .from('vehicles')
-      .select('price_daily')
+      .select('name, price_daily')
       .eq('id', data.vehicleId)
       .single();
-    if (vehicle?.price_daily) {
+    vehicleName = vehicle?.name || undefined;
+    if (!totalPrice && vehicle?.price_daily) {
       const days = Math.max(1, Math.ceil(
         (new Date(data.returnDate).getTime() - new Date(data.pickupDate).getTime()) / (1000 * 60 * 60 * 24)
       ));
@@ -43,7 +45,8 @@ export async function createReservation(data: ReservationData) {
     }
   }
 
-  const { data: inserted, error } = await supabase
+  const source = data.source || 'website';
+  const { error } = await supabase
     .from('reservations')
     .insert({
       vehicle_id: data.vehicleId || null,
@@ -55,13 +58,11 @@ export async function createReservation(data: ReservationData) {
       pickup_location: data.pickupLocation,
       return_location: data.returnLocation,
       notes: data.notes,
-      source: data.source || 'website',
+      source,
       total_price: totalPrice,
       status: data.status || 'pending',
       created_by_staff: data.createdByStaff || null,
-    })
-    .select('*, vehicle:vehicles(name)')
-    .single();
+    });
 
   if (error) {
     return { success: false, message: 'Greška pri slanju rezervacije. Pokušajte ponovo.' };
@@ -69,16 +70,16 @@ export async function createReservation(data: ReservationData) {
 
   import('./email/send-notification').then(({ notifyReservationCreated }) =>
     notifyReservationCreated({
-      customerName: inserted.customer_name,
-      customerPhone: inserted.customer_phone,
-      customerEmail: inserted.customer_email || undefined,
-      vehicleName: inserted.vehicle?.name || undefined,
-      pickupDate: inserted.pickup_date,
-      returnDate: inserted.return_date,
-      pickupLocation: inserted.pickup_location,
-      returnLocation: inserted.return_location,
-      totalPrice: inserted.total_price || undefined,
-      source: inserted.source,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      customerEmail: data.customerEmail || undefined,
+      vehicleName,
+      pickupDate: data.pickupDate,
+      returnDate: data.returnDate,
+      pickupLocation: data.pickupLocation,
+      returnLocation: data.returnLocation,
+      totalPrice: totalPrice || undefined,
+      source,
     })
   ).catch(() => {});
 

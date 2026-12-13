@@ -63,13 +63,13 @@ CREATE TABLE processed_messages (
 CREATE TRIGGER update_chat_sessions_updated_at
   BEFORE UPDATE ON chat_sessions
   FOR EACH ROW
-  EXECUTE FUNCTION update_updated_at_column();
+  EXECUTE FUNCTION update_updated_at();
 
 -- RLS
 ALTER TABLE chat_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE webhook_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE processed_messages ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Service role full access on chat_sessions" ON chat_sessions FOR ALL USING (true);
-CREATE POLICY "Service role full access on webhook_logs" ON webhook_logs FOR ALL USING (true);
-CREATE POLICY "Service role full access on processed_messages" ON processed_messages FOR ALL USING (true);
+CREATE POLICY "Service role full access on chat_sessions" ON chat_sessions FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service role full access on webhook_logs" ON webhook_logs FOR ALL USING (auth.role() = 'service_role');
+CREATE POLICY "Service role full access on processed_messages" ON processed_messages FOR ALL USING (auth.role() = 'service_role');
